@@ -187,7 +187,8 @@ var CustardUpdates = (function () {
   function setupCalendarSection() {
     var addBtn = document.getElementById('cal-add-store');
     if (!addBtn) return;
-    addBtn.addEventListener('click', openCalendarPicker);
+    // Wait for the list: until it loads, a closed main store still looks valid.
+    addBtn.addEventListener('click', function () { SharedNav.manifestPromise.then(openCalendarPicker); });
     document.getElementById('cal-copy').addEventListener('click', copyFeedUrl);
     readLinked();
     renderCalendar();
@@ -269,7 +270,14 @@ var CustardUpdates = (function () {
     }
     // SharedNav also fires this on page load; only a real pick replaces the store
     // from the address. If the browser refused to save it, keep it for this page.
-    if (e.detail.picked) setLinked(e.detail.slug);
+    if (e.detail.picked) {
+      // Making the linked store your own keeps the backups added to it.
+      var backups = e.detail.slug === _linkedStore ? _linkedBackups : [];
+      if (backups.length > 0 && CustardPlanner.getBackupStoreSlugs().length === 0) {
+        CustardPlanner.setBackupStoreSlugs(backups);
+      }
+      setLinked(e.detail.slug, backups);
+    }
     setupStoreDisplay();
     renderCalendar();
   });

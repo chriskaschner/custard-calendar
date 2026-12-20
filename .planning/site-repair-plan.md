@@ -84,9 +84,15 @@ deployed 2026-12-20 (`29347306`). Step 1 is done except the 2027-01-02 D1 check.
   the browser cache. Live scripts are cached for 4 hours and the page for 10 minutes, so without this
   a returning visitor gets the new page with old scripts and a dead calendar. Every later
   `CACHE_VERSION` bump changes those six tags and the matching `sw.js` lines; a test checks it.
-- After the merge: wait for Pages, then load the live page twice in a browser that had the old version
-  (the first load may still be the old page) and follow each link. Rollback is reverting the merge
-  commit, then bumping `CACHE_VERSION` past 29 in the same push.
+- Release, in this order. GitHub's own CDN ignores `?v=`, so it can fill `?v=29` with an old script for
+  up to about 20 minutes after a deploy (not confirmed whether a deploy clears it).
+  1. Nobody opens `updates.html` or any `?v=29` address until step 3.
+  2. Once Pages finishes, fetch the four changed scripts (`updates-page`, `planner-domain`,
+     `planner-ui`, `shared-nav`) with a fresh `?probe=` each time until every body matches `main`.
+  3. Fetch the six `?v=29` addresses and compare them too. If any is old, ship v30.
+  4. Load the live page twice in a browser that had the old version, and follow each link.
+- Rollback: `git revert -m 1` the merge, restore this plan and TODO.md, keep the `cache: 'reload'` lines
+  in `sw.js`, and set `CACHE_VERSION` and its pin in `png-asset-count.test.js` past 29.
 - **Done when**, on production, the event for a named date with a main store plus three stores with
   data names all four flavors, and Chris has added the feed once in Apple Calendar and once in
   Google.
@@ -197,3 +203,8 @@ Site: revert the merge commit. Worker: `npx wrangler rollback` from `worker/`.
   Also fixed: double tap froze the picker; picking your own store did not replace a linked one; linked
   backups vanished on reload; saved Gille's backup; blocked storage; silent empty picker; untested
   click tracking; no word on replacing an old calendar. Keyboard use of the picker went to TODO.md.
+- Calendar round 2 (2026-12-20): broken on the plan only. Rewrote the release check and rollback. Fixed
+  two small pick bugs and five test gaps. Declined: a full browser storage that already holds a main
+  store cannot save a backup (too rare), and backups in a hand-copied address give way to your own
+  saved ones. No round 3: round 2 asked for no code fix before merging. The fixes made after it have
+  tests but no review round.

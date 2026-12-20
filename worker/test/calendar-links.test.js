@@ -6,7 +6,7 @@
  * page and the Worker were each tested, but never against each other.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -168,6 +168,13 @@ describe('a deploy cannot pair the new page with old scripts', () => {
 
   it('those exact addresses are precached, so the page works offline', () => {
     for (const src of scripts) expect(sw).toContain(`'./${src}'`);
+  });
+
+  it('every precached file exists: one missing file stops the new version installing', () => {
+    const list = sw.match(/STATIC_ASSETS = \[([\s\S]*?)\]/)[1];
+    const files = [...list.matchAll(/'\.\/([^'?]*)/g)].map((m) => m[1]).filter(Boolean);
+    expect(files.length).toBeGreaterThan(20);
+    for (const file of files) expect(existsSync(resolve(docsDir, file)), file).toBe(true);
   });
 
   it('precaching goes past the browser cache', () => {

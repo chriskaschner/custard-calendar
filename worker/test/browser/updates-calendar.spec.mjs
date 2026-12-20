@@ -241,6 +241,19 @@ test.describe("while the store list is still loading", () => {
     await expect(page.locator(".store-picker")).toHaveCount(0);
     await expect(page.locator("#cal-url")).toHaveValue(`https://${FEED}mt-horeb&secondary=verona`);
   });
+
+  test("a tap made while a closed main store still looks valid picks a new main store", async ({ page }) => {
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await page.route("**/api/v1/**", (r) => r.fulfill({ json: {} }));
+    await page.route("**/stores.json*", async (r) => { await held; await r.fulfill({ json: { stores: STORES } }); });
+    await page.addInitScript(() => localStorage.setItem("custard-primary", "closed-store"));
+    await page.goto("/updates.html");
+    await page.locator("#cal-add-store").click();
+    release();
+    await page.locator('.store-picker-item[data-slug="verona"]').click();
+    await expect(page.locator("#cal-url")).toHaveValue(`https://${FEED}verona`);
+  });
 });
 
 test("picking your own saved store in the header replaces the store from the address", async ({ page }) => {
@@ -295,4 +308,34 @@ test("the picker says so when the store list cannot load", async ({ page }) => {
   await page.goto("/updates.html");
   await page.locator("#cal-add-store").click();
   await expect(page.locator(".store-picker")).toContainText("Stores didn't load");
+});
+
+test("making the linked store your main one keeps the backups you just added", async ({ page }) => {
+  await open(page, {}, "/updates.html?store=verona#calendar-section");
+  await addStore(page, "middleton");
+  await page.evaluate(() => SharedNav.showStorePicker());
+  await page.locator('.store-picker-item[data-slug="verona"]').click();
+  await expect(page.locator("#cal-url")).toHaveValue(`https://${FEED}verona&secondary=middleton`);
+  await page.reload();
+  await expect(page.locator("#cal-url")).toHaveValue(`https://${FEED}verona&secondary=middleton`);
+});
+
+test("a backup can be removed from a Subscribe-link calendar", async ({ page }) => {
+  await open(page, {}, "/updates.html?store=verona&backups=middleton,sun-prairie#calendar-section");
+  await page.getByRole("button", { name: "Remove Middleton" }).click();
+  await expect(page.locator("#cal-url")).toHaveValue(`https://${FEED}verona&secondary=sun-prairie`);
+  await expect(page).toHaveURL(/\?store=verona&backups=sun-prairie#calendar-section$/);
+});
+
+test("precise location replaces the linked store, and is not offered for backups", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 43.0, longitude: -89.7 });
+  await open(page, {}, "/updates.html?store=verona#calendar-section");
+  await page.locator("#cal-add-store").click();
+  await expect(page.locator(".store-picker")).toBeVisible();
+  await expect(page.locator(".store-picker-precise")).toHaveCount(0);
+
+  await page.evaluate(() => SharedNav.showStorePicker());
+  await page.locator(".store-picker-precise").click();
+  await expect(page.locator("#cal-url")).toHaveValue(`https://${FEED}mt-horeb`);
 });
