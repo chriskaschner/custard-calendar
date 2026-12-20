@@ -28,7 +28,8 @@ jobs:
 
   browser-tests:
     name: Worker Browser Tests
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: Playwright 1.58 cannot install a browser on 26.04.
+    runs-on: ubuntu-24.04
     # NON-BLOCKING until the stale-spec backlog is cleared.
     #
     # Playwright was never actually wired into CI despite REPO_CONTRACT.md

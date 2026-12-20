@@ -156,11 +156,12 @@ async function setupComparePage(page) {
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({}) });
   });
 
-  await page.goto("/compare.html");
-  await page.evaluate(function () {
+  // Saved before the page loads: saving afterwards races the geolocation
+  // reply, which can overwrite the list with a single nearby store.
+  await page.addInitScript(function () {
     localStorage.setItem("custard:compare:stores", JSON.stringify(["mt-horeb", "verona"]));
   });
-  await page.reload();
+  await page.goto("/compare.html");
   await page.waitForSelector(".compare-day-card", { timeout: 10000 });
 }
 

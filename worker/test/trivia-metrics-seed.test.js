@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { TRIVIA_METRICS_SEED } from '../src/trivia-metrics-seed.js';
 
+// Seed age is deliberately not checked here: it would turn this suite red with no
+// code change. The weekly Data Quality Gate (data-quality.yml) reports it.
 describe('TRIVIA_METRICS_SEED contract', () => {
   it('has required top-level fields and expected version', () => {
     expect(TRIVIA_METRICS_SEED).toBeTruthy();
@@ -19,17 +21,5 @@ describe('TRIVIA_METRICS_SEED contract', () => {
     // be checked. Absence is a failure, not a pass.
     expect(TRIVIA_METRICS_SEED.data_max_fetched_at).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(TRIVIA_METRICS_SEED.data_max_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-  });
-
-  it('was built from data collected recently (<= 45 days)', () => {
-    // Asserts on data_max_fetched_at (when rows were last collected), NOT on
-    // generated_at (when the generator last ran) and NOT on data_max_date
-    // (how far the published schedule runs, routinely a future date). Only
-    // collection time actually tracks whether ingestion is alive.
-    const fetchedMs = Date.parse(TRIVIA_METRICS_SEED.data_max_fetched_at);
-    expect(Number.isFinite(fetchedMs)).toBe(true);
-    const ageMs = Date.now() - fetchedMs;
-    const maxAgeMs = 45 * 24 * 60 * 60 * 1000;
-    expect(ageMs).toBeLessThanOrEqual(maxAgeMs);
   });
 });

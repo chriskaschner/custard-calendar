@@ -313,11 +313,12 @@ test("VIZP-01: Compare page cells use inline SVG not PNG", async ({ page }) => {
   });
 
   // Set up multi-store preferences so Compare has stores to show
-  await page.goto("/compare.html");
-  await page.evaluate(function () {
+  // Saved before the page loads: saving afterwards races the geolocation
+  // reply, which can overwrite the list with a single nearby store.
+  await page.addInitScript(function () {
     localStorage.setItem("custard:compare:stores", JSON.stringify(["mt-horeb", "verona"]));
   });
-  await page.reload();
+  await page.goto("/compare.html");
 
   // Wait for compare grid to render
   await page.waitForTimeout(3000);

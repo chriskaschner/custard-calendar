@@ -321,14 +321,12 @@ test("single-store user sees grid with add-more hint, not empty state", async ({
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(MOCK_TODAY_MT_HOREB) });
   });
 
-  await page.goto("/compare.html");
-
-  // Set only 1 store in compare key
-  await page.evaluate(function () {
+  // Saved before the page loads: saving afterwards races the geolocation
+  // reply, which can overwrite the list with a single nearby store.
+  await page.addInitScript(function () {
     localStorage.setItem("custard:compare:stores", JSON.stringify(["mt-horeb"]));
   });
-
-  await page.reload();
+  await page.goto("/compare.html");
 
   // Wait for grid to render
   await page.waitForSelector(".compare-day-card", { timeout: 10000 });
