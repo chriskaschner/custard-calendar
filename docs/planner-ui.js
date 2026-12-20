@@ -222,8 +222,30 @@
     return 'https://www.google.com/maps/dir/?api=1&destination=' + q;
   }
 
-  function calendarIcsUrl(workerBase, slug) {
-    return workerBase + '/v1/calendar.ics?primary=' + encodeURIComponent(slug);
+  function calendarIcsUrl(workerBase, slug, backupSlugs) {
+    var url = workerBase + '/v1/calendar.ics?primary=' + encodeURIComponent(slug);
+    if (backupSlugs && backupSlugs.length > 0) {
+      url += '&secondary=' + backupSlugs.map(encodeURIComponent).join(',');
+    }
+    return url;
+  }
+
+  /**
+   * Links that subscribe to a feed rather than download a one-time copy.
+   * webcal:// opens the device's calendar app; Google takes the same webcal
+   * URL as a single encoded cid parameter.
+   */
+  function calendarSubscribeLinks(icsUrl) {
+    var webcal = icsUrl.replace(/^https?:/, 'webcal:');
+    return {
+      webcal: webcal,
+      google: 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcal),
+    };
+  }
+
+  /** Where Subscribe buttons go: the raw feed URL is only a one-time download. */
+  function calendarPageUrl(slug) {
+    return 'updates.html?store=' + encodeURIComponent(slug) + '#calendar-section';
   }
 
   function alertPageUrl(slug) {
@@ -266,7 +288,7 @@
         );
       } else if (action === 'calendar') {
         parts.push(
-          '<a href="' + calendarIcsUrl(opts.workerBase, opts.slug) + '" class="cta-link cta-calendar"' + ctaDataAttrs(opts, 'subscribe') + '>Subscribe</a>'
+          '<a href="' + calendarPageUrl(opts.slug) + '" class="cta-link cta-calendar"' + ctaDataAttrs(opts, 'subscribe') + '>Subscribe</a>'
         );
       }
     }
@@ -289,7 +311,7 @@
   function signalCardHTML(sig, slug, workerBase) {
     var actionLabel = sig.action === 'directions' ? 'Directions' : sig.action === 'calendar' ? 'Subscribe' : 'Set Alert';
     var actionClass = 'cta-link cta-' + sig.action;
-    var actionHref = sig.action === 'alert' ? alertPageUrl(slug) : sig.action === 'calendar' ? calendarIcsUrl(workerBase, slug) : '#';
+    var actionHref = sig.action === 'alert' ? alertPageUrl(slug) : sig.action === 'calendar' ? calendarPageUrl(slug) : '#';
     var flavor = sig.flavor || '';
     var certainty = sig.certainty_tier || 'none';
     var actionName = sig.action === 'calendar' ? 'subscribe' : sig.action;
@@ -442,6 +464,8 @@
     // Action CTAs
     directionsUrl: directionsUrl,
     calendarIcsUrl: calendarIcsUrl,
+    calendarSubscribeLinks: calendarSubscribeLinks,
+    calendarPageUrl: calendarPageUrl,
     alertPageUrl: alertPageUrl,
     actionCTAsHTML: actionCTAsHTML,
 

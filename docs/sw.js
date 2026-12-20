@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'custard-v28';
+const CACHE_VERSION = 'custard-v29';
 const STATIC_ASSETS = [
   './',
   './index.html',

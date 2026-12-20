@@ -45,8 +45,8 @@ describe('heroConeSrc alias resolution', () => {
 });
 
 describe('CACHE_VERSION', () => {
-  it('docs/sw.js contains custard-v28', () => {
+  it('docs/sw.js contains custard-v29', () => {
     const swSource = readFileSync(SW_PATH, 'utf-8');
-    expect(swSource).toContain('custard-v28');
+    expect(swSource).toContain('custard-v29');
   });
 });

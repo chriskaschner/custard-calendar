@@ -221,6 +221,8 @@ var SharedNav = (function () {
     var existing = _container.querySelector('.store-indicator');
     var prompt = _container.querySelector('.first-visit-prompt');
     if (prompt) prompt.remove();
+    var findBtn = _container.querySelector('.header-find-store');
+    if (findBtn) findBtn.remove();
 
     var html = buildStoreIndicatorHTML(store, null);
     if (existing) {
@@ -368,21 +370,24 @@ var SharedNav = (function () {
   // Store picker (STOR-04)
   // -------------------------------------------------------------------------
 
-  function buildStorePickerHTML(stores) {
-    var html = '<div class="store-picker" role="dialog" aria-label="Select a store">'
+  function buildStorePickerHTML(stores, opts) {
+    var title = escapeHtml(opts.title || 'Select a store');
+    var html = '<div class="store-picker" role="dialog" aria-label="' + title + '">'
       + '<div class="store-picker-backdrop"></div>'
       + '<div class="store-picker-panel">'
       + '<div class="store-picker-header">'
-      + '<h3>Select a store</h3>'
+      + '<h3>' + title + '</h3>'
       + '<button type="button" class="store-picker-close" aria-label="Close">&times;</button>'
       + '</div>'
       + '<input type="text" class="store-picker-search" placeholder="Search stores..." />'
-      + '<button type="button" class="store-picker-precise">Use precise location</button>'
+      // Precise location sets the main store, so it only belongs in that mode
+      + (opts.onSelect ? '' : '<button type="button" class="store-picker-precise">Use precise location</button>')
       + '<ul class="store-picker-list">';
 
     if (stores) {
       for (var i = 0; i < stores.length; i++) {
         var s = stores[i];
+        if (opts.exclude && opts.exclude.indexOf(s.slug) !== -1) continue;
         var label = '';
         if (s.address) {
           label += '<span class="store-picker-address-primary">' + escapeHtml(s.address) + '</span>';
@@ -424,14 +429,23 @@ var SharedNav = (function () {
     }
   }
 
-  function showStorePicker() {
+  /**
+   * Open the store picker. By default the chosen store becomes the main store.
+   * @param {Object} [opts]
+   * @param {string} [opts.title] - Dialog heading
+   * @param {string[]} [opts.exclude] - Slugs to leave out of the list
+   * @param {function(string)} [opts.onSelect] - Receives the chosen slug instead
+   *   of it being saved as the main store
+   */
+  function showStorePicker(opts) {
     if (!_container) return;
+    opts = opts || {};
     // Remove existing picker
     var existing = _container.querySelector('.store-picker');
     if (existing) existing.remove();
 
     _manifestPromise.then(function (stores) {
-      var html = buildStorePickerHTML(stores);
+      var html = buildStorePickerHTML(stores, opts);
       _container.insertAdjacentHTML('beforeend', html);
 
       var picker = _container.querySelector('.store-picker');
@@ -458,6 +472,11 @@ var SharedNav = (function () {
       for (var i = 0; i < items.length; i++) {
         items[i].addEventListener('click', function () {
           var slug = this.getAttribute('data-slug');
+          if (opts.onSelect) {
+            hideStorePicker();
+            opts.onSelect(slug);
+            return;
+          }
           if (typeof CustardPlanner !== 'undefined' && CustardPlanner.setPrimaryStoreSlug) {
             CustardPlanner.setPrimaryStoreSlug(slug);
           }

@@ -259,6 +259,31 @@
     }
   }
 
+  // Backup stores on the calendar feed. Must match MAX_SECONDARY in
+  // worker/src/route-calendar.js: the Worker rejects the whole feed above it.
+  var MAX_BACKUP_STORES = 3;
+
+  function cleanBackupStores(slugs) {
+    var primary = getPrimaryStoreSlug();
+    return CP._normalizeStringList(slugs).filter(function (slug) {
+      return slug !== primary && /^[a-z0-9][a-z0-9_-]*$/.test(slug);
+    }).slice(0, MAX_BACKUP_STORES);
+  }
+
+  function getBackupStoreSlugs() {
+    return cleanBackupStores(CP._parseLegacySecondaryStores());
+  }
+
+  function setBackupStoreSlugs(slugs) {
+    try {
+      if (typeof localStorage === 'undefined') return false;
+      localStorage.setItem(CP._SECONDARY_STORES_KEY, JSON.stringify(cleanBackupStores(slugs)));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   function getSavedStore() {
     return getPrimaryStoreSlug();
   }
@@ -929,6 +954,9 @@
     // Store persistence
     getPrimaryStoreSlug: getPrimaryStoreSlug,
     setPrimaryStoreSlug: setPrimaryStoreSlug,
+    MAX_BACKUP_STORES: MAX_BACKUP_STORES,
+    getBackupStoreSlugs: getBackupStoreSlugs,
+    setBackupStoreSlugs: setBackupStoreSlugs,
     getSavedStore: getSavedStore,
     setSavedStore: setSavedStore,
     getFavorites: getFavorites,
