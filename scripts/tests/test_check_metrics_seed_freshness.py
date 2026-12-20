@@ -13,8 +13,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-import pytest
-
 _project_root = str(Path(__file__).resolve().parents[2])
 if _project_root not in sys.path:
     sys.path.insert(0, _project_root)
@@ -171,13 +169,12 @@ def test_custom_max_days_fails(tmp_path):
         assert main(argv=["--max-days", "30"]) == 1
 
 
-def test_real_seed_file_passes():
-    """The committed trivia-metrics-seed.js should be built from recent data."""
-    if not SEED_FILE.exists():
-        pytest.skip("trivia-metrics-seed.js not present in this environment")
-    exit_code = main(argv=[])
-    assert exit_code == 0, (
-        "Real seed is stale. Regenerate with a live D1 pull:\n"
-        "  uv run python scripts/generate_intelligence_metrics.py\n"
-        "(requires `npx wrangler login` from worker/)"
-    )
+def test_real_seed_file_records_its_collection_date():
+    """The gate must be able to read the committed seed.
+
+    Its age is deliberately not checked here: that would turn the suite red with
+    no code change. The weekly Data Quality Gate runs the real age check.
+    """
+    fetched = extract_field(SEED_FILE.read_text(), "data_max_fetched_at")
+    assert fetched is not None
+    datetime.strptime(fetched, "%Y-%m-%d")

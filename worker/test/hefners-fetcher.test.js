@@ -56,4 +56,12 @@ describe('Hefner\'s fetcher', () => {
     const titles = result.flavors.map(f => f.title);
     expect(titles).not.toContain('Puppy Love');
   });
+
+  it('removes trademark signs and decodes accents', () => {
+    const html = '<div class="flavor-content"><div class="flavor-text"><h3>Jalape&ntilde;o Biscoff&reg;</h3>'
+      + '<p><p>Crushed Biscoff&reg; cookies</p></p></div></div>';
+    const [flavor] = parseHefnersHtml(html, '2026-12-19').flavors;
+    expect(flavor.title).toBe('Jalape\u00f1o Biscoff');
+    expect(flavor.description).toBe('Crushed Biscoff cookies');
+  });
 });

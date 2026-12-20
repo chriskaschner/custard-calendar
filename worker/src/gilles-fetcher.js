@@ -18,7 +18,7 @@
  * custard as though it were today's.
  */
 
-import { centralDateString } from './date-util.js';
+import { centralDateString, resolveYear } from './date-util.js';
 
 const STORE_NAME = "Gille's Frozen Custard";
 const STORE_ADDRESS = '7515 W Bluemound Rd, Milwaukee, WI';
@@ -68,34 +68,6 @@ function extractRichTextBlocks(html) {
     blocks.push(lines);
   }
   return blocks;
-}
-
-function daysInMonth(year, month) {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
-}
-
-/**
- * Attach a year to a bare "Month Day", choosing whichever candidate year puts
- * the date closest to today. Upstream never prints a year, so on Jan 1 a
- * "December 31" heading has to resolve backwards, not forwards.
- *
- * @param {number} month - 1-12
- * @param {number} day
- * @param {string} today - ISO date in Central
- * @returns {string|null} ISO date, or null if the day does not exist
- */
-function resolveYear(month, day, today) {
-  const todayYear = parseInt(today.slice(0, 4), 10);
-  const todayMs = Date.parse(`${today}T00:00:00Z`);
-
-  let best = null;
-  for (const year of [todayYear - 1, todayYear, todayYear + 1]) {
-    if (day < 1 || day > daysInMonth(year, month)) continue;
-    const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    const distance = Math.abs(Date.parse(`${iso}T00:00:00Z`) - todayMs);
-    if (!best || distance < best.distance) best = { iso, distance };
-  }
-  return best ? best.iso : null;
 }
 
 /**

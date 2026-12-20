@@ -8,38 +8,31 @@
  * Date format in headings: "Today's Flavors -- Saturday 2/21" or "Monday 2/23"
  */
 
+import { centralDateString, resolveYear } from './date-util.js';
+import { htmlToText } from './html-text.js';
+
 /**
  * Parse date from Kopp's heading text.
  * Formats: "Today's Flavors -- Saturday 2/21", "Tomorrow -- Sunday 2/22", "Monday 2/23"
  * @param {string} heading - The h2 heading text
+ * @param {string} today - Central date (YYYY-MM-DD)
  * @returns {string|null} YYYY-MM-DD or null
  */
-function parseDateFromHeading(heading) {
+function parseDateFromHeading(heading, today) {
   // Match M/DD or MM/DD pattern
   const match = heading.match(/(\d{1,2})\/(\d{1,2})/);
   if (!match) return null;
 
-  const month = parseInt(match[1], 10);
-  const day = parseInt(match[2], 10);
-  const now = new Date();
-  let year = now.getFullYear();
-
-  // Handle year boundary (December forecast showing January dates)
-  if (now.getMonth() === 11 && month === 1) {
-    year += 1;
-  }
-
-  const mm = String(month).padStart(2, '0');
-  const dd = String(day).padStart(2, '0');
-  return `${year}-${mm}-${dd}`;
+  return resolveYear(parseInt(match[1], 10), parseInt(match[2], 10), today);
 }
 
 /**
  * Parse Kopp's flavor forecast HTML.
  * @param {string} html - Raw HTML from kopps.com/flavor-forecast
+ * @param {string} [today] - Central date (YYYY-MM-DD); injectable for tests
  * @returns {{ name: string, address: string, flavors: Array<{date: string, title: string, description: string}> }}
  */
-export function parseKoppsHtml(html) {
+export function parseKoppsHtml(html, today = centralDateString()) {
   const flavors = [];
 
   // Find each day section: div with numeric id containing h2 + flavor cards
@@ -54,16 +47,7 @@ export function parseKoppsHtml(html) {
     const h2Match = dayContent.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i);
     if (!h2Match) continue;
 
-    // Clean HTML entities and tags from heading
-    const headingText = h2Match[1]
-      .replace(/<[^>]+>/g, '')
-      .replace(/&rsquo;/g, "'")
-      .replace(/&#8211;/g, '--')
-      .replace(/&amp;/g, '&')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    const date = parseDateFromHeading(headingText);
+    const date = parseDateFromHeading(htmlToText(h2Match[1]), today);
     if (!date) continue;
 
     // Extract flavor names from h3 tags inside .flavor-card
@@ -85,37 +69,11 @@ export function parseKoppsHtml(html) {
       const nameMatch = block.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i);
       if (!nameMatch) continue;
 
-      const name = nameMatch[1]
-        .replace(/<[^>]+>/g, '')
-        .replace(/&amp;/g, '&')
-        .replace(/&rsquo;/g, "'")
-        .replace(/&#8216;/g, "'")
-        .replace(/&#8217;/g, "'")
-        .replace(/&#8211;/g, '-')
-        .replace(/&#39;/g, "'")
-        .replace(/&reg;/gi, '')
-        .replace(/\u00ae/g, '')
-        .replace(/\(R\)/gi, '')
-        .replace(/\s+/g, ' ')
-        .trim();
+      const name = htmlToText(nameMatch[1].replace(/\(R\)/gi, ''));
 
       // Extract description from first <p> after h3
-      let desc = '';
       const descMatch = block.match(/<p[^>]*>([\s\S]*?)<\/p>/i);
-      if (descMatch) {
-        desc = descMatch[1]
-          .replace(/<[^>]+>/g, '')
-          .replace(/&amp;/g, '&')
-          .replace(/&rsquo;/g, "'")
-          .replace(/&#8216;/g, "'")
-          .replace(/&#8217;/g, "'")
-          .replace(/&#8211;/g, '-')
-          .replace(/&#39;/g, "'")
-          .replace(/&reg;/gi, '')
-          .replace(/\u00ae/g, '')
-          .replace(/\s+/g, ' ')
-          .trim();
-      }
+      const desc = descMatch ? htmlToText(descMatch[1]) : '';
 
       if (name) flavorEntries.push({ name, desc });
     }

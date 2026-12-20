@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { centralDateString } from '../src/date-util.js';
+import { centralDateString, resolveYear } from '../src/date-util.js';
 
 describe('centralDateString', () => {
   it('returns a zero-padded YYYY-MM-DD', () => {
@@ -32,5 +32,20 @@ describe('centralDateString', () => {
   it('crosses the year boundary in Central, not UTC', () => {
     // 02:00 UTC Jan 1 is still 20:00 Central Dec 31
     expect(centralDateString(new Date('2027-01-01T02:00:00Z'))).toBe('2026-12-31');
+  });
+});
+
+describe('resolveYear', () => {
+  it('picks the year closest to today, in either direction', () => {
+    expect(resolveYear(12, 31, '2027-01-01')).toBe('2026-12-31');
+    expect(resolveYear(1, 1, '2026-12-31')).toBe('2027-01-01');
+    expect(resolveYear(6, 15, '2026-06-15')).toBe('2026-06-15');
+  });
+
+  it('rejects dates that cannot exist', () => {
+    // "Open 24/7" looks like a month and day to the Kopp's heading pattern.
+    expect(resolveYear(24, 7, '2026-06-15')).toBeNull();
+    expect(resolveYear(0, 5, '2026-06-15')).toBeNull();
+    expect(resolveYear(2, 30, '2026-03-01')).toBeNull();
   });
 });

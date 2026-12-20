@@ -13,6 +13,9 @@
  * Some days have "-or-" alternatives: "CHERRY CHIP -or- BUTTER ALMOND"
  */
 
+import { centralDateString, resolveYear } from './date-util.js';
+import { htmlToText } from './html-text.js';
+
 const MONTH_NAMES = {
   january: 1, february: 2, march: 3, april: 4, may: 5, june: 6,
   july: 7, august: 8, september: 9, october: 10, november: 11, december: 12,
@@ -21,12 +24,12 @@ const MONTH_NAMES = {
 /**
  * Parse Oscar's flavor page HTML content (from WP REST API).
  * @param {string} html - The rendered content from the WordPress page
+ * @param {string} [today] - Central date (YYYY-MM-DD); injectable for tests
  * @returns {{ name: string, address: string, flavors: Array<{date: string, title: string, description: string}> }}
  */
-export function parseOscarsHtml(html) {
+export function parseOscarsHtml(html, today = centralDateString()) {
   const flavors = [];
-  const now = new Date();
-  const currentYear = now.getFullYear();
+  const currentMonth = parseInt(today.slice(5, 7), 10);
 
   // Find all tables and their preceding month headings
   // Split content by table tags to process each table with its heading
@@ -50,7 +53,7 @@ export function parseOscarsHtml(html) {
 
     if (!month) {
       // Fallback: use current month for first table, next month for second
-      month = i === 1 ? now.getMonth() + 1 : ((now.getMonth() + 1) % 12) + 1;
+      month = i === 1 ? currentMonth : (currentMonth % 12) + 1;
     }
 
     const tableContent = sections[i].split(/<\/table>/i)[0] || '';
@@ -67,29 +70,11 @@ export function parseOscarsHtml(html) {
       const dateMatch = dateCell.match(/^(?:Sun|Mon|Tue|Wed|Thur?|Fri|Sat)\s+(\d{1,2})$/i);
       if (!dateMatch) continue;
 
-      const day = parseInt(dateMatch[1], 10);
-      let year = currentYear;
-      // Handle year boundary
-      if (now.getMonth() === 11 && month <= 2) year += 1;
+      const date = resolveYear(month, parseInt(dateMatch[1], 10), today);
+      if (!date) continue;
 
-      const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-
-      // Extract flavor names from links and text
-      // Remove HTML tags but preserve " -or- " separators
-      const flavorText = flavorCell
-        .replace(/<strong>/gi, '').replace(/<\/strong>/gi, '')
-        .replace(/<b>/gi, '').replace(/<\/b>/gi, '')
-        .replace(/<a[^>]*>/gi, '').replace(/<\/a>/gi, '')
-        .replace(/&amp;/g, '&')
-        .replace(/&#0*38;/g, '&')
-        .replace(/&#8217;/g, "'")
-        .replace(/\u2019/g, "'")
-        .replace(/&#8211;/g, '-')
-        .replace(/&#8230;/g, '...')
-        .replace(/&#039;/g, "'")
-        .replace(/&nbsp;/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+      // Extract flavor names from links and text, "-or-" separators included
+      const flavorText = htmlToText(flavorCell);
 
       if (!flavorText) continue;
 

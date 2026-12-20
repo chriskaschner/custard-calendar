@@ -8,6 +8,7 @@
  */
 
 import { centralDateString } from './date-util.js';
+import { htmlToText } from './html-text.js';
 
 /**
  * Parse Hefner's homepage HTML for today's flavor.
@@ -38,25 +39,11 @@ export function parseHefnersHtml(html, today = centralDateString()) {
     return { name: "Hefner's Frozen Custard", address: '2325 S 108th St, West Allis, WI', flavors: [] };
   }
 
-  const title = h3Match[1]
-    .replace(/<[^>]+>/g, '')
-    .replace(/&amp;/g, '&')
-    .replace(/&#39;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const title = htmlToText(h3Match[1]);
 
   // Extract description from p tag
-  let description = '';
   const pMatch = section.match(/<p>(?:<p>)?([\s\S]*?)(?:<\/p>)?<\/p>/i);
-  if (pMatch) {
-    description = pMatch[1]
-      .replace(/<[^>]+>/g, '')
-      .replace(/&amp;/g, '&')
-      .replace(/&#39;/g, "'")
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
+  const description = pMatch ? htmlToText(pMatch[1]) : '';
 
   if (title) {
     flavors.push({ date: today, title, description });

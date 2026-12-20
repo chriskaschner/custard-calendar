@@ -8,21 +8,20 @@
  * Also: div.CurrentFlavor for today's featured flavor
  */
 
+import { centralDateString, resolveYear } from './date-util.js';
+
 /**
  * Parse Kraverz flavor schedule HTML.
  * @param {string} html - Raw HTML from kraverzcustard.com/FlavorSchedule
+ * @param {string} [today] - Central date (YYYY-MM-DD); injectable for tests
  * @returns {{ name: string, address: string, flavors: Array<{date: string, title: string, description: string}> }}
  */
-export function parseKraverzHtml(html) {
+export function parseKraverzHtml(html, today = centralDateString()) {
   const flavors = [];
 
   // Find all div.Flavor entries in the schedule
   const entryPattern = /<div class="Flavor">\s*<div class="flavorDate">([\s\S]*?)<\/div>\s*<div class="flavorName">([\s\S]*?)<\/div>/gi;
   let match;
-
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1; // 1-based
 
   while ((match = entryPattern.exec(html)) !== null) {
     const rawDate = match[1].trim();
@@ -41,16 +40,8 @@ export function parseKraverzHtml(html) {
     const dateMatch = rawDate.match(/^(\d{2})\/(\d{2})$/);
     if (!dateMatch) continue;
 
-    const month = parseInt(dateMatch[1], 10);
-    const day = parseInt(dateMatch[2], 10);
-
-    // Infer year — if month < current month and difference > 6, it's next year
-    let year = currentYear;
-    if (month < currentMonth && (currentMonth - month) > 6) {
-      year += 1;
-    }
-
-    const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const date = resolveYear(parseInt(dateMatch[1], 10), parseInt(dateMatch[2], 10), today);
+    if (!date) continue;
 
     // Title case the all-caps name
     const title = rawName.replace(/\b\w+/g, w =>
