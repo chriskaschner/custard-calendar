@@ -58,13 +58,14 @@ export function parseOscarsHtml(html, today = centralDateString()) {
 
     const tableContent = sections[i].split(/<\/table>/i)[0] || '';
 
-    // Parse rows: td with "Day N" pattern + td with flavor links
-    const rowPattern = /<tr[^>]*>\s*<td[^>]*>([\s\S]*?)<\/td>\s*<td[^>]*>([\s\S]*?)<\/td>\s*<\/tr>/gi;
-    let rowMatch;
+    // Parse rows: td with "Day N" pattern + td with flavor links. Split into rows
+    // before looking for cells, so stray markup in one row can't swallow the next.
+    for (const row of tableContent.split(/<tr[^>]*>/i)) {
+      const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map(m => m[1]);
+      if (cells.length < 2) continue;
 
-    while ((rowMatch = rowPattern.exec(tableContent)) !== null) {
-      const dateCell = rowMatch[1].replace(/<[^>]+>/g, '').trim();
-      const flavorCell = rowMatch[2];
+      const dateCell = cells[0].replace(/<[^>]+>/g, '').trim();
+      const flavorCell = cells[1];
 
       // Parse "Day N" format (e.g., "Sun 1", "Mon 2", "Thur 12")
       const dateMatch = dateCell.match(/^(?:Sun|Mon|Tue|Wed|Thur?|Fri|Sat)\s+(\d{1,2})$/i);
