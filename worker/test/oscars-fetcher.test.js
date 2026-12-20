@@ -109,3 +109,25 @@ describe("Oscar's year inference", () => {
     expect(datesFor('2026-12-31', html)).toEqual(['2026-12-31', '2027-01-01']);
   });
 });
+
+describe("Oscar's broken row markup", () => {
+  it('keeps a day with stray markup between its cells, and the day after it', () => {
+    // Copied from the live page on 2026-12-20: the "<p><" lost both days.
+    const html = `<h2>DECEMBER FLAVORS</h2><table class="wpsm-comptable"><tbody>
+<tr>
+<td>Sat 26</td>
+<p><
+
+<td><strong><a id="overlay_unique_id_205700" href="#open-overlay">HEATH BAR</a></strong></td>
+</tr>
+<tr>
+<td>Sun 27</td>
+<td><strong><a id="overlay_unique_id_205141" href="#open-overlay"><b>CHOCOLATE COVERED CHERRY</b></a></strong></td>
+</tr>
+</tbody></table>`;
+    expect(parseOscarsHtml(html, '2026-12-20').flavors.map(f => [f.date, f.title])).toEqual([
+      ['2026-12-26', 'Heath Bar'],
+      ['2026-12-27', 'Chocolate Covered Cherry'],
+    ]);
+  });
+});
