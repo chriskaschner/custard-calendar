@@ -127,16 +127,9 @@ async function setupComparePage(page, opts) {
 // CMPR-01 Test 1: Reads store slugs from new key
 // ---------------------------------------------------------------------------
 test("CMPR-01: compare page reads store slugs from custard:compare:stores", async ({ page }) => {
-  await setupComparePage(page);
-
-  // Set the new key with 2 store slugs
-  await page.evaluate(function () {
-    localStorage.setItem("custard:compare:stores", JSON.stringify(["mt-horeb", "verona"]));
-  });
-  await page.reload();
-
-  // Wait for the grid to render
-  await page.waitForSelector(".compare-day-card", { timeout: 10000 });
+  // Saved before the page loads: saving afterwards races the geolocation
+  // reply, which can overwrite the list with a single nearby store.
+  await setupComparePage(page, { storeSlugs: ["mt-horeb", "verona"] });
 
   // Verify grid renders with 2 store rows per day card
   var dayCards = page.locator(".compare-day-card");
