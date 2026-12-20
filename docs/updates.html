@@ -31,10 +31,6 @@
       margin-top: var(--space-1);
       font-size: var(--text-base);
     }
-    .more-link-inline {
-      margin-top: var(--space-2);
-      margin-bottom: 0;
-    }
     .footer-disclaimer {
       margin-top: var(--space-2);
     }
@@ -45,6 +41,8 @@
       background: var(--bg-surface);
       padding: 1.25rem;
       margin-bottom: var(--space-4);
+      /* Keep headings clear of the fixed header when linked to directly */
+      scroll-margin-top: calc(var(--header-height) + var(--space-4));
     }
 
     .updates-section h2 {
@@ -77,14 +75,32 @@
       font-size: var(--text-base);
     }
 
-    .cal-action .store-label {
-      font-size: var(--text-base);
-      color: var(--text-secondary);
+    .cal-stores {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
     }
 
-    .cal-action .more-link {
-      font-size: 0.8125rem;
-      color: var(--brand);
+    .cal-stores .badge button {
+      min-width: 2rem;
+      min-height: 2rem;
+    }
+
+    .updates-section .cal-hint {
+      margin-top: var(--space-3);
+      margin-bottom: var(--space-2);
+    }
+
+    #cal-links {
+      margin-top: var(--space-3);
+    }
+
+    #cal-links .url-box {
+      margin-bottom: 0;
+    }
+
+    #cal-links .url-box input {
+      min-width: 0;
     }
 
     /* Alert form */
@@ -182,12 +198,22 @@
       <!-- Section 1: Calendar -->
       <section id="calendar-section" class="updates-section">
         <h2>Calendar</h2>
-        <p>Subscribe to your store's flavor calendar and see upcoming flavors in Apple Calendar, Google Calendar, or Outlook.</p>
-        <div class="cal-action">
-          <a id="cal-subscribe-btn" href="#" class="btn-primary">Subscribe</a>
-          <span class="store-label">for <span class="store-auto-fill">your store</span></span>
+        <p>See upcoming flavors right in your calendar. Your main store is the event title. Add up to 3 more and they're listed inside.</p>
+        <div id="cal-stores" class="cal-stores"></div>
+        <p id="cal-no-flavors" class="cal-hint" hidden>Gille's doesn't post flavors we can read, so it has no calendar.</p>
+        <button type="button" id="cal-add-store" class="btn-primary">Pick your store</button>
+        <div id="cal-links" hidden>
+          <div class="cal-action">
+            <a id="cal-apple" href="#" class="btn-primary">Apple or Outlook</a>
+            <a id="cal-google" href="#" target="_blank" rel="noopener" class="btn-primary">Google Calendar</a>
+          </div>
+          <p class="cal-hint">On a phone with Google Calendar? Copy this link, then open Google Calendar in a computer's browser and choose Other calendars, From URL.</p>
+          <div class="url-box">
+            <input type="text" id="cal-url" readonly aria-label="Calendar link">
+            <button type="button" id="cal-copy">Copy link</button>
+          </div>
+          <p class="cal-hint">Changed your stores? Remove the old calendar from your app, then add this one.</p>
         </div>
-        <p class="more-link-inline"><a href="calendar.html" class="more-link">Add more stores</a></p>
       </section>
 
       <!-- Section 2: Flavor Alerts -->
@@ -236,14 +262,15 @@
     <div class="page-share-mount" id="page-share"></div>
   </footer>
 
-  <script src="planner-shared.js"></script>
-  <script src="planner-data.js"></script>
-  <script src="planner-domain.js"></script>
-  <script src="planner-ui.js"></script>
-  <script src="shared-nav.js"></script>
+  <!-- ?v= must match CACHE_VERSION in sw.js, or browsers pair this page with old scripts -->
+  <script src="planner-shared.js?v=29"></script>
+  <script src="planner-data.js?v=29"></script>
+  <script src="planner-domain.js?v=29"></script>
+  <script src="planner-ui.js?v=29"></script>
+  <script src="shared-nav.js?v=29"></script>
   <script>CustardPlanner.initShareButton('page-share');</script>
   <script>var WORKER_BASE = CustardPlanner.WORKER_BASE;</script>
-  <script src="updates-page.js"></script>
+  <script src="updates-page.js?v=29"></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(function() {});

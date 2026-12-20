@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'custard-v28';
+const CACHE_VERSION = 'custard-v29';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -20,7 +20,12 @@ const STATIC_ASSETS = [
   './fun.html',
   './fun-page.js',
   './updates.html',
-  './updates-page.js',
+  './planner-shared.js?v=29',
+  './planner-data.js?v=29',
+  './planner-domain.js?v=29',
+  './planner-ui.js?v=29',
+  './shared-nav.js?v=29',
+  './updates-page.js?v=29',
   './widget.html',
   './todays-drive.js',
   './style.css',
@@ -33,7 +38,10 @@ const STATIC_ASSETS = [
 // Install: pre-cache static assets
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(STATIC_ASSETS))
+    // 'reload' skips the browser's own cache, which can hold 4-hour-old scripts
+    caches.open(CACHE_VERSION).then((cache) =>
+      cache.addAll(STATIC_ASSETS.map((url) => new Request(url, { cache: 'reload' })))
+    )
   );
   self.skipWaiting();
 });

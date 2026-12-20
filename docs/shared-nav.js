@@ -216,11 +216,15 @@ var SharedNav = (function () {
       + '</div>';
   }
 
-  function updateStoreIndicator(store) {
+  // picked: the visitor just chose this store, as opposed to it being the saved
+  // one shown on page load. Passed on in the event for pages that care.
+  function updateStoreIndicator(store, picked) {
     if (!_container) return;
     var existing = _container.querySelector('.store-indicator');
     var prompt = _container.querySelector('.first-visit-prompt');
     if (prompt) prompt.remove();
+    var findBtn = _container.querySelector('.header-find-store');
+    if (findBtn) findBtn.remove();
 
     var html = buildStoreIndicatorHTML(store, null);
     if (existing) {
@@ -242,7 +246,7 @@ var SharedNav = (function () {
     if (store && store.slug) {
       try {
         var event = new CustomEvent('sharednav:storechange', {
-          detail: { slug: store.slug, store: store }
+          detail: { slug: store.slug, store: store, picked: !!picked }
         });
         document.dispatchEvent(event);
       } catch (_) { /* IE fallback -- not needed for modern browsers */ }
@@ -288,7 +292,7 @@ var SharedNav = (function () {
         if (typeof CustardPlanner !== 'undefined' && CustardPlanner.setPrimaryStoreSlug) {
           CustardPlanner.setPrimaryStoreSlug(store.slug);
         }
-        updateStoreIndicator(store);
+        updateStoreIndicator(store, true);
       });
     }
 
@@ -368,21 +372,26 @@ var SharedNav = (function () {
   // Store picker (STOR-04)
   // -------------------------------------------------------------------------
 
-  function buildStorePickerHTML(stores) {
-    var html = '<div class="store-picker" role="dialog" aria-label="Select a store">'
+  function buildStorePickerHTML(stores, opts) {
+    var title = escapeHtml(opts.title || 'Select a store');
+    var html = '<div class="store-picker" role="dialog" aria-label="' + title + '">'
       + '<div class="store-picker-backdrop"></div>'
       + '<div class="store-picker-panel">'
       + '<div class="store-picker-header">'
-      + '<h3>Select a store</h3>'
+      + '<h3>' + title + '</h3>'
       + '<button type="button" class="store-picker-close" aria-label="Close">&times;</button>'
       + '</div>'
       + '<input type="text" class="store-picker-search" placeholder="Search stores..." />'
-      + '<button type="button" class="store-picker-precise">Use precise location</button>'
+      // Precise location sets the main store, so it only belongs in that mode
+      + (opts.onSelect ? '' : '<button type="button" class="store-picker-precise">Use precise location</button>')
       + '<ul class="store-picker-list">';
 
-    if (stores) {
+    if (!stores || stores.length === 0) {
+      html += '<li class="store-picker-empty">Stores didn\'t load. Check your connection and reload the page.</li>';
+    } else {
       for (var i = 0; i < stores.length; i++) {
         var s = stores[i];
+        if (opts.exclude && opts.exclude.indexOf(s.slug) !== -1) continue;
         var label = '';
         if (s.address) {
           label += '<span class="store-picker-address-primary">' + escapeHtml(s.address) + '</span>';
@@ -424,14 +433,23 @@ var SharedNav = (function () {
     }
   }
 
-  function showStorePicker() {
+  /**
+   * Open the store picker. By default the chosen store becomes the main store.
+   * @param {Object} [opts]
+   * @param {string} [opts.title] - Dialog heading
+   * @param {string[]} [opts.exclude] - Slugs to leave out of the list
+   * @param {function(string)} [opts.onSelect] - Receives the chosen slug instead
+   *   of it being saved as the main store
+   */
+  function showStorePicker(opts) {
     if (!_container) return;
-    // Remove existing picker
-    var existing = _container.querySelector('.store-picker');
-    if (existing) existing.remove();
+    opts = opts || {};
 
     _manifestPromise.then(function (stores) {
-      var html = buildStorePickerHTML(stores);
+      // Remove any open picker here, not before the wait: two taps while the
+      // list loads would otherwise stack two, and the top one ignores clicks.
+      hideStorePicker();
+      var html = buildStorePickerHTML(stores, opts);
       _container.insertAdjacentHTML('beforeend', html);
 
       var picker = _container.querySelector('.store-picker');
@@ -458,11 +476,16 @@ var SharedNav = (function () {
       for (var i = 0; i < items.length; i++) {
         items[i].addEventListener('click', function () {
           var slug = this.getAttribute('data-slug');
+          if (opts.onSelect) {
+            hideStorePicker();
+            opts.onSelect(slug);
+            return;
+          }
           if (typeof CustardPlanner !== 'undefined' && CustardPlanner.setPrimaryStoreSlug) {
             CustardPlanner.setPrimaryStoreSlug(slug);
           }
           var store = findStoreBySlug(slug);
-          updateStoreIndicator(store);
+          updateStoreIndicator(store, true);
           hideStorePicker();
         });
       }
@@ -528,7 +551,7 @@ var SharedNav = (function () {
             if (typeof CustardPlanner !== 'undefined' && CustardPlanner.setPrimaryStoreSlug) {
               CustardPlanner.setPrimaryStoreSlug(nearest.slug);
             }
-            updateStoreIndicator(nearest);
+            updateStoreIndicator(nearest, true);
             hideStorePicker();
           }
         });

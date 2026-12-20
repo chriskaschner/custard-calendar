@@ -20,6 +20,58 @@ Analytics data has two strong non-prediction uses: **(1) flavor rarity as sharea
 
 Focus order for the next cycle: tighten production quality and measurement before expanding scope.
 
+### Site audit (opened 2026-12-19; see WORKLOG 2026-12-19)
+
+Order, steps and done-when checks are in `.planning/site-repair-plan.md`.
+
+- [x] **Calendar flow on Get Updates.** Subscribe linked to a Worker route that never
+  existed (JSON 404), "Add more stores" looped back to the same page, and a first-time
+  visitor had no way to pick a store. `updates.html` now has main + up to 3 backup stores,
+  Apple/Outlook and Google links, and a copyable feed URL. Subscribe buttons on the home, map
+  and quiz pages open it for the tapped store; they used to hand out a one-time copy.
+  `worker/test/calendar-links.test.js` runs the page's links through the real router.
+- [x] **P0: year rollover.** Kraverz, Oscar's and Kopp's date
+  December flavors still on the page in January as December of the new year, and write them to D1.
+  Fixed in code (shared `resolveYear`), merged in PR 19 and deployed 2026-12-20
+  (version `29347306`; roll back to `f341e25c`).
+- [ ] **Year rollover follow-up.** On
+  2027-01-02, check D1 for rows dated more than 90 days ahead.
+- [x] **Oscar's lost two days to one broken table row.** The live page had a stray `<p><` between
+  the Dec 26 cells, so the parser ran into the next row and dropped Dec 26 (Heath Bar) and Dec 27
+  (Chocolate Covered Cherry) without counting them. Older than PR 19. Fixed in PR 20
+  (merged 2026-12-20); both days are live after ingest run `50625681101`.
+- [ ] **P0: re-enable the scheduled workflows.** `Oscar's Ingest` is back on since 2026-12-20 (run
+  `50625681101` green, 37 flavors for both stores). `Tidbyt Daily Push` and
+  `Data Quality Gate` are still `disabled_inactivity`; last runs 2026-10-04. Re-enabling
+  resets a 60-day timer, so this recurs unless something else keeps them alive.
+- [ ] **`/api/v1/today` presents old flavors as today's.** With no entry for today,
+  `route-today.js` falls back to the first flavor on file, whatever its date. On 2026-12-19
+  Oscar's answered "Today the flavor of the day ... is Banana Cream Pie", dated 2026-11-04.
+  Same class of bug as the map fallback removed 2026-08-04. The route also derives "today"
+  from UTC, so it is a day ahead after 6pm/7pm Central.
+- [ ] **Two links on Get Updates loop back to the page**: "Search more flavors" (`alerts.html`)
+  and the Siri instructions (`siri.html`) are redirect stubs. Alerts can only be set for six
+  chips, most of which match nothing at the non-Culver's brands.
+- [ ] **The iOS widget ignores the chosen store and installs a corrupted script.**
+  `custard-today.js:21` overwrites the snippet's `slug` with Mt. Horeb, and the Worker serves a
+  third embedded copy with lost regex backslashes that the `widget-sync` CI job does not cover.
+- [ ] **Kopp's calendar events**: two a day share one UID, and titles show `&#038;`.
+- [ ] **Service worker serves cached `/today` and `/flavors` first**, so the first load of a day
+  can show yesterday's flavor.
+- [ ] **Gille's publishes only an image calendar now**, so there is no text to parse. This is also
+  why Data Quality Gate was failing before it was disabled.
+- [ ] **The store picker cannot be used by keyboard.** Rows are plain `<li>` with click handlers: Tab
+  skips them, Enter does nothing and Escape does not close it. Same on every page (`shared-nav.js`).
+- [ ] **"Set Alert" links ignore their store.** They go to `calendar.html?store=<slug>`, which
+  forwards the param, but `updates-page.js` never reads it and signs up the main store.
+- [ ] **No store prompt for first-time visitors on Map, Fun and Get Updates' header.**
+  `style.css` hides `.site-header .first-visit-prompt`, which is the only thing
+  `showFirstVisitPrompt` renders. Probably why STOR-01/STOR-02 browser specs fail.
+- [ ] **21 browser tests fail on `main` and CI ignores them.** 12 cover removed features, 3 use an old
+  class name, 2 have March 2026 data, 2 quiz tests are unexplained, 2 are the missing store prompt.
+- [x] **CI is red on clock-dependent tests.** Parser tests pin today's date. Seed age is checked only
+  by the weekly Data Quality Gate, so CI no longer goes red because time passed.
+
 ### Milwaukee local brands (opened 2026-08-04; see WORKLOG 2026-08-04)
 
 Reported as "the flavor map isn't working in Milwaukee." Four independent bugs on the
