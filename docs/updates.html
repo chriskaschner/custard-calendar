@@ -212,6 +212,7 @@
             <input type="text" id="cal-url" readonly aria-label="Calendar link">
             <button type="button" id="cal-copy">Copy link</button>
           </div>
+          <p class="cal-hint">Changed your stores? Remove the old calendar from your app, then add this one.</p>
         </div>
       </section>
 
@@ -261,14 +262,15 @@
     <div class="page-share-mount" id="page-share"></div>
   </footer>
 
-  <script src="planner-shared.js"></script>
-  <script src="planner-data.js"></script>
-  <script src="planner-domain.js"></script>
-  <script src="planner-ui.js"></script>
-  <script src="shared-nav.js"></script>
+  <!-- ?v= must match CACHE_VERSION in sw.js, or browsers pair this page with old scripts -->
+  <script src="planner-shared.js?v=29"></script>
+  <script src="planner-data.js?v=29"></script>
+  <script src="planner-domain.js?v=29"></script>
+  <script src="planner-ui.js?v=29"></script>
+  <script src="shared-nav.js?v=29"></script>
   <script>CustardPlanner.initShareButton('page-share');</script>
   <script>var WORKER_BASE = CustardPlanner.WORKER_BASE;</script>
-  <script src="updates-page.js"></script>
+  <script src="updates-page.js?v=29"></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(function() {});

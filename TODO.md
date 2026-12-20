@@ -60,6 +60,8 @@ Order, steps and done-when checks are in `.planning/site-repair-plan.md`.
   can show yesterday's flavor.
 - [ ] **Gille's publishes only an image calendar now**, so there is no text to parse. This is also
   why Data Quality Gate was failing before it was disabled.
+- [ ] **The store picker cannot be used by keyboard.** Rows are plain `<li>` with click handlers: Tab
+  skips them, Enter does nothing and Escape does not close it. Same on every page (`shared-nav.js`).
 - [ ] **"Set Alert" links ignore their store.** They go to `calendar.html?store=<slug>`, which
   forwards the param, but `updates-page.js` never reads it and signs up the main store.
 - [ ] **No store prompt for first-time visitors on Map, Fun and Get Updates' header.**

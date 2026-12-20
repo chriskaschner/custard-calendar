@@ -112,6 +112,18 @@ describe('Subscribe buttons on the other pages', () => {
     const html = CP.signalCardHTML({ action: 'calendar', headline: 'h', explanation: 'e' }, 'kopps-greenfield', CP.WORKER_BASE);
     expect(subscribeHref(html)).toBe(PAGE_URL);
   });
+
+  it('both keep the hooks that click tracking reads', () => {
+    const { CP } = loadPlanner();
+    for (const html of [
+      CP.actionCTAsHTML({ slug: 'kopps-greenfield', storeName: "Kopp's", workerBase: CP.WORKER_BASE }),
+      CP.signalCardHTML({ action: 'calendar', headline: 'h', explanation: 'e' }, 'kopps-greenfield', CP.WORKER_BASE),
+    ]) {
+      const link = html.match(/<a [^>]*data-event-action="subscribe"[^>]*>/)[0];
+      expect(link).toMatch(/class="[^"]*\bcta-link\b/);
+      expect(link).toContain('data-store-slug="kopps-greenfield"');
+    }
+  });
 });
 
 describe('backup store persistence', () => {
@@ -137,5 +149,28 @@ describe('backup store persistence', () => {
   it('survives corrupt storage', () => {
     storage.set('custard-secondary', '{not json');
     expect(() => CP.getBackupStoreSlugs()).not.toThrow();
+  });
+});
+
+describe('a deploy cannot pair the new page with old scripts', () => {
+  // Browsers keep scripts for 4 hours but the page for 10 minutes. Without a
+  // version on each script, a returning visitor got a calendar section that did
+  // nothing for hours after a release.
+  const html = readFileSync(resolve(docsDir, 'updates.html'), 'utf8');
+  const sw = readFileSync(resolve(docsDir, 'sw.js'), 'utf8');
+  const version = sw.match(/CACHE_VERSION = 'custard-v(\d+)'/)[1];
+  const scripts = [...html.matchAll(/<script src="(?!https?:)([^"]+)"/g)].map((m) => m[1]);
+
+  it('every script on Get Updates carries the current CACHE_VERSION', () => {
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const src of scripts) expect(src).toMatch(new RegExp(`\\.js\\?v=${version}$`));
+  });
+
+  it('those exact addresses are precached, so the page works offline', () => {
+    for (const src of scripts) expect(sw).toContain(`'./${src}'`);
+  });
+
+  it('precaching goes past the browser cache', () => {
+    expect(sw).toMatch(/cache: 'reload'/);
   });
 });

@@ -221,3 +221,78 @@ test("Gille's is not offered as a backup", async ({ page }) => {
   await expect(page.locator('.store-picker-item[data-slug="verona"]')).toBeVisible();
   await expect(page.locator('.store-picker-item[data-slug="gilles"]')).toHaveCount(0);
 });
+
+test.describe("while the store list is still loading", () => {
+  // The service worker would answer stores.json from its cache, unheld.
+  test.use({ serviceWorkers: "block" });
+
+  test("tapping twice opens one working picker", async ({ page }) => {
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await page.route("**/api/v1/**", (r) => r.fulfill({ json: {} }));
+    await page.route("**/stores.json*", async (r) => { await held; await r.fulfill({ json: { stores: STORES } }); });
+    await page.addInitScript(() => localStorage.setItem("custard-primary", "mt-horeb"));
+    await page.goto("/updates.html");
+    await page.locator("#cal-add-store").click();
+    await page.locator("#cal-add-store").click();
+    release();
+    await expect(page.locator(".store-picker")).toHaveCount(1);
+    await page.locator('.store-picker-item[data-slug="verona"]').click();
+    await expect(page.locator(".store-picker")).toHaveCount(0);
+    await expect(page.locator("#cal-url")).toHaveValue(`https://${FEED}mt-horeb&secondary=verona`);
+  });
+});
+
+test("picking your own saved store in the header replaces the store from the address", async ({ page }) => {
+  await open(page, { "custard-primary": "mt-horeb" }, "/updates.html?store=kopps-greenfield#calendar-section");
+  await expect(page.locator("#cal-url")).toHaveValue(`https://${FEED}kopps-greenfield`);
+  await page.locator(".store-indicator").click();
+  await page.locator('.store-picker-item[data-slug="mt-horeb"]').click();
+  await expect(page.locator("#cal-url")).toHaveValue(`https://${FEED}mt-horeb`);
+
+  // The choice has to outlast a reload, so the address must let go of Kopp's.
+  await page.reload();
+  await expect(page.locator("#cal-url")).toHaveValue(`https://${FEED}mt-horeb`);
+});
+
+test("backups added to a Subscribe-link calendar survive a reload", async ({ page }) => {
+  await open(page, {}, "/updates.html?store=verona#calendar-section");
+  await addStore(page, "middleton");
+  await addStore(page, "sun-prairie");
+  await page.reload();
+  await expect(page.locator("#cal-url")).toHaveValue(`https://${FEED}verona&secondary=middleton,sun-prairie`);
+});
+
+test("bad backups in the address never break the feed", async ({ page }) => {
+  await open(page, {}, "/updates.html?store=verona&backups=verona,not-a-store,gilles,middleton,middleton,%3Cb%3E,sun-prairie,stoughton,mt-horeb");
+  await expect(page.locator("#cal-url")).toHaveValue(`https://${FEED}verona&secondary=middleton,sun-prairie,stoughton`);
+});
+
+test("a saved Gille's backup is left off the calendar", async ({ page }) => {
+  await open(page, { "custard-primary": "mt-horeb", "custard-secondary": '["gilles","verona"]' });
+  await expect(page.locator("#cal-url")).toHaveValue(`https://${FEED}mt-horeb&secondary=verona`);
+  await expect(page.locator("#cal-stores")).not.toContainText("Gille");
+});
+
+test("picking a store works when the browser refuses to save it", async ({ page }) => {
+  await page.addInitScript(() => {
+    const save = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (this === window.localStorage) throw new DOMException("full", "QuotaExceededError");
+      return save.call(this, k, v);
+    };
+  });
+  await open(page);
+  await addStore(page, "verona");
+  await expect(page.locator("#cal-url")).toHaveValue(`https://${FEED}verona`);
+  await addStore(page, "middleton");
+  await expect(page.locator("#cal-url")).toHaveValue(`https://${FEED}verona&secondary=middleton`);
+});
+
+test("the picker says so when the store list cannot load", async ({ page }) => {
+  await page.route("**/stores.json*", (r) => r.abort());
+  await page.route("**/api/v1/**", (r) => r.fulfill({ json: {} }));
+  await page.goto("/updates.html");
+  await page.locator("#cal-add-store").click();
+  await expect(page.locator(".store-picker")).toContainText("Stores didn't load");
+});

@@ -80,8 +80,13 @@ deployed 2026-12-20 (`29347306`). Step 1 is done except the 2027-01-02 D1 check.
   backup picker. Built 2026-12-20.
 - Branch `fix/calendar-flow`: the calendar files plus TODO.md and this plan. PR, merge (Chris says
   yes first; merging puts it live). `WORKLOG.md` is gitignored and stays local. No Worker deploy.
-- After the merge: wait for Pages, load the live page in a browser that had the old version cached,
-  and follow each link. Rollback is reverting the merge commit with another `CACHE_VERSION` bump.
+- `updates.html` loads its scripts as `?v=<CACHE_VERSION number>`, and the service worker precaches past
+  the browser cache. Live scripts are cached for 4 hours and the page for 10 minutes, so without this
+  a returning visitor gets the new page with old scripts and a dead calendar. Every later
+  `CACHE_VERSION` bump changes those six tags and the matching `sw.js` lines; a test checks it.
+- After the merge: wait for Pages, then load the live page twice in a browser that had the old version
+  (the first load may still be the old page) and follow each link. Rollback is reverting the merge
+  commit, then bumping `CACHE_VERSION` past 29 in the same push.
 - **Done when**, on production, the event for a named date with a main store plus three stores with
   data names all four flavors, and Chris has added the feed once in Apple Calendar and once in
   Google.
@@ -188,3 +193,7 @@ Site: revert the merge commit. Worker: `npx wrangler rollback` from `worker/`.
   pages. Moved Oscar's Ingest ahead of everything that checks Oscar's. Unhooked the heartbeats from
   the order, and added the empty Gille's calendar and the 360px header check. Step 7 was added
   afterward, from the browser test triage. These last edits have not been through a review round.
+- Calendar round 1 (2026-12-20, plan and code): broken. New page with old cached scripts after a release.
+  Also fixed: double tap froze the picker; picking your own store did not replace a linked one; linked
+  backups vanished on reload; saved Gille's backup; blocked storage; silent empty picker; untested
+  click tracking; no word on replacing an old calendar. Keyboard use of the picker went to TODO.md.

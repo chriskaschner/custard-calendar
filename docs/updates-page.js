@@ -5,7 +5,8 @@ var CustardUpdates = (function () {
   var _storeName = null;
   var _stores = [];
   // Set when a Subscribe button elsewhere sent the visitor here for a store that
-  // isn't their main one. Its calendar is built without touching saved stores.
+  // isn't their main one. Its calendar is built without touching saved stores,
+  // and lives in the address (?store=&backups=) so a reload keeps it.
   var _linkedStore = null;
   var _linkedBackups = [];
   // Gille's publishes its flavors as a picture, so its feed is always empty.
@@ -68,13 +69,33 @@ var CustardUpdates = (function () {
   }
 
   function getBackups() {
-    return (getLinked() ? _linkedBackups : CustardPlanner.getBackupStoreSlugs()).filter(isUsable);
+    var main = getMain();
+    return (getLinked() ? _linkedBackups : CustardPlanner.getBackupStoreSlugs()).filter(function (slug, i, all) {
+      return slug !== main && slug !== NO_FLAVORS && all.indexOf(slug) === i && isUsable(slug);
+    }).slice(0, CustardPlanner.MAX_BACKUP_STORES);
   }
 
   function saveBackups(slugs) {
-    if (getLinked()) _linkedBackups = slugs;
+    if (getLinked()) setLinked(_linkedStore, slugs);
     else CustardPlanner.setBackupStoreSlugs(slugs);
     renderCalendar();
+  }
+
+  function setLinked(slug, backups) {
+    _linkedStore = slug;
+    _linkedBackups = backups || [];
+    var query = '';
+    if (getLinked()) {
+      query = '?store=' + encodeURIComponent(slug);
+      if (_linkedBackups.length > 0) query += '&backups=' + _linkedBackups.map(encodeURIComponent).join(',');
+    }
+    history.replaceState(null, '', window.location.pathname + query + window.location.hash);
+  }
+
+  function readLinked() {
+    var params = new URLSearchParams(window.location.search);
+    _linkedStore = params.get('store');
+    _linkedBackups = (params.get('backups') || '').split(',').filter(Boolean);
   }
 
   function storeBadge(slug, isMain) {
@@ -135,8 +156,7 @@ var CustardUpdates = (function () {
         title: 'Pick another store',
         exclude: [NO_FLAVORS],
         onSelect: function (slug) {
-          _linkedStore = slug;
-          _linkedBackups = [];
+          setLinked(slug);
           renderCalendar();
         }
       });
@@ -169,7 +189,7 @@ var CustardUpdates = (function () {
     if (!addBtn) return;
     addBtn.addEventListener('click', openCalendarPicker);
     document.getElementById('cal-copy').addEventListener('click', copyFeedUrl);
-    _linkedStore = new URLSearchParams(window.location.search).get('store');
+    readLinked();
     renderCalendar();
     SharedNav.manifestPromise.then(function (stores) {
       _stores = stores || [];
@@ -242,14 +262,14 @@ var CustardUpdates = (function () {
   }
 
   // Listen for store changes from SharedNav
-  document.addEventListener('sharednav:storechange', function () {
-    var previous = _storeSlug;
+  document.addEventListener('sharednav:storechange', function (e) {
     if (typeof CustardPlanner !== 'undefined' && CustardPlanner.getPrimaryStoreSlug) {
       _storeSlug = CustardPlanner.getPrimaryStoreSlug();
       _storeName = _storeSlug ? _storeSlug.replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : null;
     }
-    // SharedNav also fires this on page load with the store already saved.
-    if (_storeSlug !== previous) _linkedStore = null;
+    // SharedNav also fires this on page load; only a real pick replaces the store
+    // from the address. If the browser refused to save it, keep it for this page.
+    if (e.detail.picked) setLinked(e.detail.slug);
     setupStoreDisplay();
     renderCalendar();
   });

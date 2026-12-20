@@ -216,7 +216,9 @@ var SharedNav = (function () {
       + '</div>';
   }
 
-  function updateStoreIndicator(store) {
+  // picked: the visitor just chose this store, as opposed to it being the saved
+  // one shown on page load. Passed on in the event for pages that care.
+  function updateStoreIndicator(store, picked) {
     if (!_container) return;
     var existing = _container.querySelector('.store-indicator');
     var prompt = _container.querySelector('.first-visit-prompt');
@@ -244,7 +246,7 @@ var SharedNav = (function () {
     if (store && store.slug) {
       try {
         var event = new CustomEvent('sharednav:storechange', {
-          detail: { slug: store.slug, store: store }
+          detail: { slug: store.slug, store: store, picked: !!picked }
         });
         document.dispatchEvent(event);
       } catch (_) { /* IE fallback -- not needed for modern browsers */ }
@@ -290,7 +292,7 @@ var SharedNav = (function () {
         if (typeof CustardPlanner !== 'undefined' && CustardPlanner.setPrimaryStoreSlug) {
           CustardPlanner.setPrimaryStoreSlug(store.slug);
         }
-        updateStoreIndicator(store);
+        updateStoreIndicator(store, true);
       });
     }
 
@@ -384,7 +386,9 @@ var SharedNav = (function () {
       + (opts.onSelect ? '' : '<button type="button" class="store-picker-precise">Use precise location</button>')
       + '<ul class="store-picker-list">';
 
-    if (stores) {
+    if (!stores || stores.length === 0) {
+      html += '<li class="store-picker-empty">Stores didn\'t load. Check your connection and reload the page.</li>';
+    } else {
       for (var i = 0; i < stores.length; i++) {
         var s = stores[i];
         if (opts.exclude && opts.exclude.indexOf(s.slug) !== -1) continue;
@@ -440,11 +444,11 @@ var SharedNav = (function () {
   function showStorePicker(opts) {
     if (!_container) return;
     opts = opts || {};
-    // Remove existing picker
-    var existing = _container.querySelector('.store-picker');
-    if (existing) existing.remove();
 
     _manifestPromise.then(function (stores) {
+      // Remove any open picker here, not before the wait: two taps while the
+      // list loads would otherwise stack two, and the top one ignores clicks.
+      hideStorePicker();
       var html = buildStorePickerHTML(stores, opts);
       _container.insertAdjacentHTML('beforeend', html);
 
@@ -481,7 +485,7 @@ var SharedNav = (function () {
             CustardPlanner.setPrimaryStoreSlug(slug);
           }
           var store = findStoreBySlug(slug);
-          updateStoreIndicator(store);
+          updateStoreIndicator(store, true);
           hideStorePicker();
         });
       }
@@ -547,7 +551,7 @@ var SharedNav = (function () {
             if (typeof CustardPlanner !== 'undefined' && CustardPlanner.setPrimaryStoreSlug) {
               CustardPlanner.setPrimaryStoreSlug(nearest.slug);
             }
-            updateStoreIndicator(nearest);
+            updateStoreIndicator(nearest, true);
             hideStorePicker();
           }
         });

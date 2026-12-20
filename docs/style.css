@@ -3730,6 +3730,11 @@ textarea:focus-visible {
   background: var(--bg-tint);
 }
 
+.store-picker-empty {
+  padding: var(--space-4);
+  color: var(--text-muted);
+}
+
 .store-picker-meta {
   color: var(--text-muted);
   font-size: 0.8rem;
